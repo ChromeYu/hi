@@ -1,0 +1,47 @@
+name: build-tftmod
+
+on:
+  workflow_dispatch:
+    inputs:
+      ipa_url:
+        description: "Optional direct URL to a TFT iOS IPA"
+        required: false
+        default: ""
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode and SDK
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+
+      - name: Build TFTMod.dylib
+        working-directory: TFTMod-ios/TFTMod
+        run: bash build.sh
+
+      - name: Download and patch IPA
+        if: ${{ inputs.ipa_url != '' }}
+        working-directory: TFTMod-ios/TFTMod
+        env:
+          IPA_URL: ${{ inputs.ipa_url }}
+        run: |
+          curl -fL "$IPA_URL" -o game.ipa
+          python3 tools/inject.py game.ipa build/TFTMod.dylib -o TFTMod-game-mod.ipa
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: TFTMod-build
+          if-no-files-found: error
+          path: |
+            TFTMod-ios/TFTMod/build/TFTMod.dylib
+            TFTMod-ios/TFTMod/TFTMod-game-mod.ipa
