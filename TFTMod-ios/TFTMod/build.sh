@@ -32,6 +32,7 @@ xcrun --sdk iphoneos clang \
   -framework Foundation \
   -framework UIKit \
   -framework QuartzCore \
+  -framework CoreGraphics \
   -o "$OUT" \
   src/TFTMod.m src/Menu.m src/Prefs.m src/fishhook.c
 
